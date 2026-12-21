@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "AI Prompt Enhancer",
+  "version": "0.1.0",
+  "description": "Turns a rough prompt into a structured one in ChatGPT and Claude, using a local backend.",
+  "minimum_chrome_version": "123",
+  "permissions": ["storage"],
+  "host_permissions": ["http://localhost:3000/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*", "https://claude.ai/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options/index.html",
+  "action": { "default_title": "AI Prompt Enhancer options" },
+  "commands": {
+    "enhance-prompt": {
+      "suggested_key": { "default": "Alt+Shift+E", "mac": "Alt+Shift+E" },
+      "description": "Enhance the prompt in the chat input"
+    }
+  }
+}

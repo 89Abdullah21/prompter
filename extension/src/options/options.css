@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light dark;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+body {
+  max-width: 30rem;
+  margin: 3rem auto;
+  padding: 0 1.25rem;
+}
+form {
+  display: grid;
+  gap: 1.25rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.field input,
+.field select {
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  font-weight: 400;
+}
+small {
+  font-weight: 400;
+  opacity: 0.75;
+}
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+fieldset {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 6px;
+}
+legend {
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.actions button {
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+}
+.ok {
+  color: light-dark(#17713a, #6fd696);
+}
+.bad {
+  color: light-dark(#b3261e, #ff9c94);
+}
