@@ -1,7 +1,9 @@
+import { isLocalUrl } from "../shared/backend-url";
 import type { EnhanceMessage, EnhanceResult } from "../shared/messages";
 import type { Settings } from "../shared/types";
 
-const TIMEOUT_MS = 20_000;
+/** Longer than the backend's own 15 s Gemini timeout, plus time for a hosted backend to wake up. */
+const TIMEOUT_MS = 25_000;
 const TIMED_OUT: EnhanceResult = { ok: false, error: "The backend took too long to respond. Try again." };
 
 /** Calls the backend and turns every failure into a short message the UI can show. */
@@ -20,7 +22,7 @@ export async function callBackend(message: EnhanceMessage, settings: Settings): 
       signal,
     });
     if (response.status === 401) {
-      return { ok: false, error: "Shared secret doesn't match the server's ENHANCER_SECRET. Check Options." };
+      return { ok: false, error: "Shared secret doesn't match the backend's ENHANCER_SECRET. Check Options." };
     }
 
     const body = (await response.json().catch(() => null)) as { enhanced?: unknown; error?: unknown } | null;
@@ -33,6 +35,7 @@ export async function callBackend(message: EnhanceMessage, settings: Settings): 
   } catch {
     if (signal.aborted) return TIMED_OUT;
     const host = URL.canParse(baseUrl) ? new URL(baseUrl).host : baseUrl;
-    return { ok: false, error: `Backend not reachable at ${host}. Is \`npm run dev:server\` running?` };
+    const hint = isLocalUrl(baseUrl) ? "Start it with `npm start`." : "Check the Backend URL in Options.";
+    return { ok: false, error: `Backend not reachable at ${host}. ${hint}` };
   }
 }

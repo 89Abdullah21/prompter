@@ -17,4 +17,9 @@ chrome.commands.onCommand.addListener((command, tab) => {
   chrome.tabs.sendMessage(tab.id, message).catch(() => {});
 });
 
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  // Nothing works until the shared secret is entered, so start there.
+  if (reason === "install") void chrome.runtime.openOptionsPage();
+});
+
 chrome.action.onClicked.addListener(() => void chrome.runtime.openOptionsPage());

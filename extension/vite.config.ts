@@ -5,7 +5,9 @@ import { defineConfig, type Plugin, type UserConfig } from "vite";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
-/** Copies manifest.json into dist and rebuilds when it changes in watch mode. */
+const ICONS = [16, 32, 48, 128].map((size) => `icons/icon${size}.png`);
+
+/** Copies manifest.json and the icons into dist and rebuilds when it changes in watch mode. */
 function copyManifest(): Plugin {
   return {
     name: "copy-manifest",
@@ -15,6 +17,9 @@ function copyManifest(): Plugin {
     async generateBundle() {
       const source = await readFile(path("manifest.json"), "utf8");
       this.emitFile({ type: "asset", fileName: "manifest.json", source });
+      for (const fileName of ICONS) {
+        this.emitFile({ type: "asset", fileName, source: await readFile(path(fileName)) });
+      }
     },
   };
 }

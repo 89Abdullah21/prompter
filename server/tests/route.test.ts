@@ -69,6 +69,12 @@ describe("POST /api/enhance", () => {
     expect((await post(valid, { "x-enhancer-secret": "" })).status).toBe(500);
   });
 
+  it("refuses the placeholder secret from .env.example", async () => {
+    vi.stubEnv("ENHANCER_SECRET", "change-me");
+    expect((await post(valid, { "x-enhancer-secret": "change-me" })).status).toBe(500);
+    expect(enhancePrompt).not.toHaveBeenCalled();
+  });
+
   it("returns 400 for malformed JSON and invalid bodies", async () => {
     expect((await post("{")).status).toBe(400);
     expect((await post({ ...valid, prompt: "" })).status).toBe(400);

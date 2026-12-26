@@ -1,6 +1,8 @@
 # AI Prompt Enhancer
 
-A Chrome extension that rewrites a rough prompt in ChatGPT or Claude into a structured one (Role, Context, Task, Constraints, Output Format). It talks to a small Next.js server on your machine, which calls Google Gemini. Local use only.
+A Chrome extension that rewrites a rough prompt in ChatGPT or Claude into a structured one (Role, Context, Task, Constraints, Output Format). It talks to a small Next.js backend, on your machine or deployed to a host, which calls Google Gemini.
+
+For short step-by-step instructions, see [Steps.md](Steps.md).
 
 - `extension/`: Manifest V3 extension (TypeScript, React, Vite)
 - `server/`: Next.js backend; the only place the Gemini API key is stored
@@ -19,53 +21,67 @@ A Chrome extension that rewrites a rough prompt in ChatGPT or Claude into a stru
    npm install
    ```
 
-2. Copy the env file.
-
-   PowerShell:
+2. Create `server/.env.local`. This asks for your Gemini key, generates the shared secret and prints it. Run it again whenever you need to see the secret:
 
    ```
-   Copy-Item server/.env.example server/.env.local
+   npm run setup
    ```
-
-   macOS/Linux:
-
-   ```
-   cp server/.env.example server/.env.local
-   ```
-
-3. Fill in `server/.env.local`:
 
    | Variable | Value |
    | --- | --- |
    | `GEMINI_API_KEY` | Your key |
-   | `GEMINI_MODEL` | A Gemini Flash model ID, such as `gemini-3.8-flash` ([current list](https://ai.google.dev/gemini-api/docs/models)) |
-   | `ENHANCER_SECRET` | Any long random string. This command makes one: `node -e "console.log(crypto.randomUUID())"` |
+   | `GEMINI_MODEL` | A Gemini Flash model ID ([current list](https://ai.google.dev/gemini-api/docs/models)) |
+   | `ENHANCER_SECRET` | A long random string. The placeholder `change-me` is refused |
 
-4. Start the backend and leave it running:
+3. Start the backend and leave it running. On Windows you can double-click `start-backend.bat` instead, which also does steps 1 and 2:
 
    ```
-   npm run dev:server
+   npm start
    ```
 
    <http://localhost:3000> shows whether each variable is set.
 
-5. Build the extension:
+4. Build the extension:
 
    ```
    npm run build:extension
    ```
 
-6. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select `extension/dist`.
+5. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select `extension/dist`.
 
-7. Click the extension's toolbar icon to open **Options**. Paste the same value as `ENHANCER_SECRET` into **Shared secret** and save.
+6. The Options page opens (later, click the toolbar icon to reach it). Paste the shared secret and click **Save and test**. This sends one small prompt to Gemini.
 
-8. Refresh any ChatGPT or Claude tabs that were already open.
+7. Refresh any ChatGPT or Claude tabs that were already open.
 
 ## Use
 
 Type at least 5 characters in the chat input, then click **✨ Enhance** or press `Alt+Shift+E` (`Option+Shift+E` on Mac). Choose **Replace**, **Copy** or **Dismiss** (or press Esc). **Undo** is offered for 8 seconds after replacing.
 
 To change the shortcut, open `chrome://extensions/shortcuts`. If another extension already uses the default, Chrome leaves it blank and you need to set it there.
+
+## Deploy
+
+### Backend on Vercel
+
+Import the repository, set **Root Directory** to `server`, add the three environment variables above, and deploy. Then put the `https://` address in the extension's **Backend URL**. Use the production address; preview addresses are behind Vercel's login by default.
+
+### Backend on another Node.js host
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm ci --include=dev && npm run build:server` |
+| Start command | `npm run start:host --workspace server` |
+| Health check | `/api/health` |
+
+Run both from the repository root and set the three environment variables. The server listens on `PORT` (3000 if unset). The host must provide HTTPS.
+
+Anyone with the shared secret can use your Gemini quota, so share it only with people you trust. To revoke access, change `ENHANCER_SECRET` and redeploy.
+
+### Extension on the Chrome Web Store
+
+`npm run package:extension` creates `release/ai-prompt-enhancer-<version>.zip` to upload in the [developer dashboard](https://chrome.google.com/webstore/devconsole). Raise `version` in `extension/manifest.json` for each update. The store also asks for screenshots and a privacy policy URL.
+
+Every user needs a backend address and secret. That suits private or unlisted distribution; a public listing would need user accounts and per-user limits, which this project doesn't have.
 
 ## Test the backend with curl
 
@@ -82,6 +98,7 @@ curl -i http://localhost:3000/api/enhance \
 
 | Command | What it does |
 | --- | --- |
+| `npm run dev:server` | Runs the backend and reloads it on code changes |
 | `npm run dev:extension` | Rebuilds the extension on every change |
 | `npm run build` | Builds the server and the extension |
 | `npm test` | Unit tests |
@@ -97,11 +114,11 @@ After changing code:
 
 **The button doesn't appear.** Type at least 5 characters, refresh the tab, and check that the site is enabled in Options. If it still doesn't show, the site has probably changed its markup. Right-click the chat input, choose Inspect, and add a matching selector to the top of `SELECTORS` in `extension/src/content/adapters/chatgpt.ts` or `claude.ts`. Then rebuild and reload.
 
-**"Backend not reachable".** Start it with `npm run dev:server`, and check that the Backend URL in Options has the right port.
+**"Backend not reachable".** Start it with `npm start`, and check the Backend URL in Options.
 
-**"Shared secret doesn't match" (401).** The secret in Options must be identical to `ENHANCER_SECRET` in `server/.env.local`.
+**"Shared secret doesn't match" (401).** The secret in Options must be identical to the backend's `ENHANCER_SECRET`. Locally, `npm run setup` prints it.
 
-**Settings come only from `server/.env.local`.** The server is started through `server/scripts/next.mjs`, which ignores `GEMINI_API_KEY`, `GEMINI_MODEL`, `ENHANCER_SECRET` and `GOOGLE_GEMINI_BASE_URL` when they are set as operating-system environment variables. Without that, those would win over `.env.local`, and `GOOGLE_GEMINI_BASE_URL` would send requests somewhere other than Google. Starting Next.js directly (`npx next dev`) skips this.
+**Locally, settings come only from `server/.env.local`.** When that file exists, the server is started through `server/scripts/next.mjs`, which ignores `GEMINI_API_KEY`, `GEMINI_MODEL` and `ENHANCER_SECRET` set as operating-system environment variables; they would otherwise win over the file. Without the file, as on a host, they are used. `GOOGLE_GEMINI_BASE_URL` is always ignored, because it would send requests somewhere other than Google. Starting Next.js directly (`npx next dev`) skips this.
 
 **"Gemini rejected the request" or "model not found".** Check `GEMINI_API_KEY` and `GEMINI_MODEL`. Google retires models from time to time.
 

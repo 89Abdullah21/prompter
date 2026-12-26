@@ -1,6 +1,6 @@
 {
   "name": "ai-prompt-enhancer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,9 +11,12 @@
     "server"
   ],
   "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "npm run build:server && npm run start --workspace server",
     "dev:server": "npm run dev --workspace server",
     "dev:extension": "npm run dev --workspace extension",
     "build:extension": "npm run build --workspace extension",
+    "package:extension": "npm run build:extension && npm run zip --workspace extension",
     "build:server": "npm run build --workspace server",
     "build": "npm run build:server && npm run build:extension",
     "typecheck": "npm run typecheck --workspaces",

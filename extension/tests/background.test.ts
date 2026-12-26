@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callBackend } from "../src/background/enhance";
+import { backendUrlError } from "../src/shared/backend-url";
 import type { EnhanceMessage } from "../src/shared/messages";
 import { DEFAULT_SETTINGS } from "../src/shared/types";
 
@@ -8,6 +9,17 @@ const message: EnhanceMessage = { type: "enhance", prompt: "hello there", site: 
 const settings = { ...DEFAULT_SETTINGS, secret: "s", backendUrl: "http://localhost:3000/" };
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("backendUrlError", () => {
+  it.each(["http://localhost:3000", "http://127.0.0.1:8080/", "http://[::1]:3000", "https://my-app.vercel.app"])(
+    "accepts %s",
+    (url) => expect(backendUrlError(url)).toBeNull(),
+  );
+  it.each(["", "localhost:3000", "ftp://localhost", "http://my-app.vercel.app", "http://localhost.evil.example"])(
+    "rejects %j",
+    (url) => expect(backendUrlError(url)).not.toBeNull(),
+  );
+});
 
 describe("callBackend", () => {
   it("posts the prompt with the secret and returns the result", async () => {
@@ -28,6 +40,12 @@ describe("callBackend", () => {
   ])("explains: %s", async (_name, fetch, expected) => {
     vi.stubGlobal("fetch", fetch);
     expect(await callBackend(message, settings)).toEqual({ ok: false, error: expect.stringMatching(expected) });
+  });
+
+  it("points to Options, not the local start command, when a deployed backend is unreachable", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+    const result = await callBackend(message, { ...settings, backendUrl: "https://my-app.vercel.app" });
+    expect(result).toEqual({ ok: false, error: expect.stringMatching(/my-app\.vercel\.app\. Check the Backend URL/) });
   });
 
   it("asks for a secret before calling anything", async () => {

@@ -1,12 +1,13 @@
 {
   "name": "server",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "node scripts/next.mjs dev --hostname localhost --port 3000",
     "build": "node scripts/next.mjs build",
     "start": "node scripts/next.mjs start --hostname localhost --port 3000",
+    "start:host": "node scripts/next.mjs start --hostname 0.0.0.0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run"
   },

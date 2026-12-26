@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { callBackend } from "../background/enhance";
+import { backendUrlError } from "../shared/backend-url";
 import { saveSettings } from "../shared/storage";
 import type { EnhanceStyle, Settings, SiteId } from "../shared/types";
 
@@ -7,75 +9,126 @@ const SITES: { id: SiteId; label: string }[] = [
   { id: "claude", label: "Claude" },
 ];
 
-function isHttpUrl(value: string): boolean {
-  return URL.canParse(value) && /^https?:$/.test(new URL(value).protocol);
+interface Status {
+  kind: "ok" | "bad" | "busy";
+  text: string;
 }
 
 export function Options({ initial }: { initial: Settings }) {
   const [settings, setSettings] = useState(initial);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showSecret, setShowSecret] = useState(false);
+  const [status, setStatus] = useState<Status | null>(null);
+  const busy = status?.kind === "busy";
 
   const update = (change: Partial<Settings>) => {
     setSettings((current) => ({ ...current, ...change }));
     setStatus(null);
   };
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
+  /** Saves the form. Returns the saved settings, or null after showing what went wrong. */
+  const save = async (): Promise<Settings | null> => {
     const cleaned = { ...settings, backendUrl: settings.backendUrl.trim(), secret: settings.secret.trim() };
-    if (!isHttpUrl(cleaned.backendUrl)) {
-      setStatus({ ok: false, text: "Backend URL must start with http:// or https://" });
-      return;
+    const problem = backendUrlError(cleaned.backendUrl);
+    if (problem) {
+      setStatus({ kind: "bad", text: problem });
+      return null;
     }
     try {
       await saveSettings(cleaned);
       setSettings(cleaned);
-      setStatus({ ok: true, text: "Saved" });
+      setStatus({ kind: "ok", text: "Saved" });
+      return cleaned;
     } catch {
-      setStatus({ ok: false, text: "Could not save. Try again." });
+      setStatus({ kind: "bad", text: "Could not save. Try again." });
+      return null;
     }
   };
 
+  /** Enhances a tiny prompt for real, which checks the URL, the secret and the Gemini settings. */
+  const saveAndTest = async () => {
+    const saved = await save();
+    if (!saved) return;
+    setStatus({ kind: "busy", text: "Testing…" });
+    const result = await callBackend(
+      { type: "enhance", prompt: "Write a short poem about the sea", site: "chatgpt" },
+      { ...saved, style: "concise" },
+    );
+    setStatus(
+      result.ok
+        ? { kind: "ok", text: "It works. Refresh any open ChatGPT or Claude tabs and start typing." }
+        : { kind: "bad", text: result.error },
+    );
+  };
+
   return (
-    <form onSubmit={save} noValidate>
-      <h1>AI Prompt Enhancer</h1>
+    <form
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        void save();
+      }}
+      noValidate
+    >
+      <h1>
+        <img src="../icons/icon48.png" alt="" width="32" height="32" /> AI Prompt Enhancer
+      </h1>
 
-      <label className="field">
-        Backend URL
-        <input type="url" value={settings.backendUrl} onChange={(e) => update({ backendUrl: e.target.value })} />
-      </label>
+      {!initial.secret && (
+        <p className="intro">
+          <strong>Welcome!</strong> Start the backend, paste your shared secret below, then click{" "}
+          <strong>Save and test</strong>.
+        </p>
+      )}
 
-      <label className="field">
-        Shared secret
-        <input
-          type="password"
-          autoComplete="off"
-          value={settings.secret}
-          onChange={(e) => update({ secret: e.target.value })}
-        />
-        <small>
-          Must match <code>ENHANCER_SECRET</code> in <code>server/.env.local</code>.
-        </small>
-      </label>
+      <fieldset disabled={busy}>
+        <legend>Connection</legend>
+        <label className="field">
+          Backend URL
+          <input type="url" value={settings.backendUrl} onChange={(e) => update({ backendUrl: e.target.value })} />
+          <small>
+            <code>http://localhost:3000</code> on this computer, or the <code>https://</code> address you deployed to.
+          </small>
+        </label>
 
-      <label className="field">
-        Enhancement style
-        <select value={settings.style} onChange={(e) => update({ style: e.target.value as EnhanceStyle })}>
-          <option value="detailed">Detailed</option>
-          <option value="concise">Concise</option>
-        </select>
-      </label>
+        <label className="field">
+          Shared secret
+          <input
+            type={showSecret ? "text" : "password"}
+            autoComplete="off"
+            spellCheck={false}
+            value={settings.secret}
+            onChange={(e) => update({ secret: e.target.value })}
+          />
+          <small>
+            Must match the backend&apos;s <code>ENHANCER_SECRET</code>. Run <code>npm run setup</code> to see it.
+          </small>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={showSecret} onChange={(e) => setShowSecret(e.target.checked)} />
+          Show secret
+        </label>
+      </fieldset>
 
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={settings.previewBeforeReplace}
-          onChange={(e) => update({ previewBeforeReplace: e.target.checked })}
-        />
-        Preview before replacing my text
-      </label>
+      <fieldset disabled={busy}>
+        <legend>Behavior</legend>
+        <label className="field">
+          Enhancement style
+          <select value={settings.style} onChange={(e) => update({ style: e.target.value as EnhanceStyle })}>
+            <option value="detailed">Detailed</option>
+            <option value="concise">Concise</option>
+          </select>
+        </label>
 
-      <fieldset>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={settings.previewBeforeReplace}
+            onChange={(e) => update({ previewBeforeReplace: e.target.checked })}
+          />
+          Preview before replacing my text
+        </label>
+      </fieldset>
+
+      <fieldset disabled={busy}>
         <legend>Enabled sites</legend>
         {SITES.map(({ id, label }) => (
           <label className="check" key={id}>
@@ -90,11 +143,16 @@ export function Options({ initial }: { initial: Settings }) {
       </fieldset>
 
       <div className="actions">
-        <button type="submit">Save</button>
-        <span role="status" className={status?.ok ? "ok" : "bad"}>
-          {status?.text}
-        </span>
+        <button type="submit" disabled={busy}>
+          Save
+        </button>
+        <button type="button" disabled={busy} onClick={() => void saveAndTest()}>
+          Save and test
+        </button>
       </div>
+      <p role="status" className={status?.kind}>
+        {status?.text}
+      </p>
     </form>
   );
 }

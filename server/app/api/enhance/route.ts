@@ -1,7 +1,11 @@
+import { getSetting, SETTINGS_PLACE } from "@/lib/config";
 import { corsHeaders } from "@/lib/cors";
 import { EnhanceError, enhancePrompt } from "@/lib/gemini";
 import { enhanceRequestSchema } from "@/lib/schema";
 import { secretMatches } from "@/lib/secret";
+
+/** Seconds a hosting service may let this run. Leaves room for the 15 s Gemini timeout. */
+export const maxDuration = 30;
 
 export function OPTIONS(request: Request) {
   return new Response(null, { status: 204, headers: corsHeaders(request) });
@@ -25,11 +29,11 @@ export async function POST(request: Request) {
     return Response.json(body, { status, headers: { ...corsHeaders(request), "Cache-Control": "no-store" } });
   };
 
-  const { ENHANCER_SECRET, GEMINI_API_KEY, GEMINI_MODEL } = process.env;
-  if (!ENHANCER_SECRET) {
-    return reply(500, { error: "ENHANCER_SECRET is not set in server/.env.local." });
+  const secret = getSetting("ENHANCER_SECRET");
+  if (!secret) {
+    return reply(500, { error: `ENHANCER_SECRET is missing or still "change-me". Set it in ${SETTINGS_PLACE}.` });
   }
-  if (!secretMatches(request.headers.get("x-enhancer-secret"), ENHANCER_SECRET)) {
+  if (!secretMatches(request.headers.get("x-enhancer-secret"), secret)) {
     return reply(401, { error: "Invalid or missing shared secret." });
   }
 
@@ -46,16 +50,18 @@ export async function POST(request: Request) {
   const { prompt, style } = parsed.data;
   promptLength = prompt.length;
 
-  if (!GEMINI_API_KEY || !GEMINI_MODEL) {
-    return reply(500, { error: "GEMINI_API_KEY or GEMINI_MODEL is not set in server/.env.local." });
+  const apiKey = getSetting("GEMINI_API_KEY");
+  const model = getSetting("GEMINI_MODEL");
+  if (!apiKey || !model) {
+    return reply(500, { error: `GEMINI_API_KEY or GEMINI_MODEL is missing. Set it in ${SETTINGS_PLACE}.` });
   }
 
   try {
     const enhanced = await enhancePrompt({
       prompt,
       style,
-      apiKey: GEMINI_API_KEY,
-      model: GEMINI_MODEL,
+      apiKey,
+      model,
       signal: request.signal,
     });
     return reply(200, { enhanced });
