@@ -1,71 +1,135 @@
+<div align="center">
+
+<img src="extension/icons/icon.svg" alt="" width="96" height="96" />
+
 # AI Prompt Enhancer
 
-A Chrome extension that rewrites a rough prompt in ChatGPT or Claude into a structured one (Role, Context, Task, Constraints, Output Format). It talks to a small Next.js backend, on your machine or deployed to a host, which calls Google Gemini.
+**Turn a rough idea into a clear, structured prompt, right inside ChatGPT and Claude.**
 
-For short step-by-step instructions, see [Steps.md](Steps.md).
+![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-5b3fd6?style=flat-square)
+![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-087EA4?style=flat-square&logo=react&logoColor=white)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/Google-Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
 
-- `extension/`: Manifest V3 extension (TypeScript, React, Vite)
-- `server/`: Next.js backend; the only place the Gemini API key is stored
+[Quick start](#-quick-start) · [Usage](#-usage) · [Deploy](#-deploy) · [Development](#-development) · [Troubleshooting](#-troubleshooting)
 
-## Prerequisites
+<br />
 
-- Node.js 22.12 or newer
-- Chrome 123 or newer. Brave and Microsoft Edge also work; use `brave://extensions` or `edge://extensions` in place of `chrome://extensions`. Each browser needs its own **Load unpacked** and its own shared secret in Options.
+<img src="docs/images/preview.png" alt="The preview panel showing a prompt rewritten into Role, Context and Task sections, with Replace, Copy and Dismiss buttons" width="460" />
+<br /><br />
+<sub>You type <b>“write a blog post about coffee”</b>. This is what comes back.</sub>
+
+</div>
+
+## ✨ Features
+
+| Feature | What it does |
+| --- | --- |
+| ⚡ **One click or a shortcut** | Press **✨ Enhance** in the chat box, or `Alt+Shift+E` |
+| 🧱 **Structured output** | Role, Context, Task, Constraints and Output Format |
+| 👀 **You stay in control** | Preview first, then replace, copy or dismiss. Undo for 8 seconds |
+| 🎚️ **Two styles** | Detailed or concise |
+| 🌍 **Keeps your language** | The prompt is rewritten in the language you typed |
+| 🌗 **Light and dark mode** | Follows your system setting |
+| 🔐 **Your key stays on the backend** | The Gemini API key never reaches the extension |
+
+## 🧭 How it works
+
+```mermaid
+flowchart LR
+    A["💬 ChatGPT or Claude"] -->|rough prompt| B["🧩 Extension"]
+    B -->|prompt + shared secret| C["⚙️ Your backend"]
+    C -->|prompt + API key| D["✨ Google Gemini"]
+    D -->|enhanced prompt| C
+    C --> B
+    B -->|preview, then replace| A
+```
+
+| Folder | What's inside |
+| --- | --- |
+| [`extension/`](extension) | Manifest V3 extension: TypeScript, React, Vite |
+| [`server/`](server) | Next.js backend, the only place the Gemini API key is stored |
+
+## 🚀 Quick start
+
+> [!TIP]
+> New to this? [**Steps.md**](Steps.md) has the same setup in plain, click-by-click steps.
+
+**You need**
+
+- [Node.js](https://nodejs.org) 22.12 or newer
+- Chrome 123 or newer, Brave or Microsoft Edge
 - A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
 
-## Setup
+### 1. Start the backend
 
-1. Install dependencies from the project root:
+On Windows, double-click **`start-backend.bat`**. On any system, you can run:
 
-   ```
-   npm install
-   ```
+```sh
+npm install
+npm run setup    # asks for your Gemini key, then prints your shared secret
+npm start        # leave this running
+```
 
-2. Create `server/.env.local`. This asks for your Gemini key, generates the shared secret and prints it. Run it again whenever you need to see the secret:
+<http://localhost:3000> should say **Running and ready**. Run `npm run setup` again whenever you need to see the secret.
 
-   ```
-   npm run setup
-   ```
+### 2. Build and load the extension
 
-   | Variable | Value |
-   | --- | --- |
-   | `GEMINI_API_KEY` | Your key |
-   | `GEMINI_MODEL` | A Gemini Flash model ID ([current list](https://ai.google.dev/gemini-api/docs/models)) |
-   | `ENHANCER_SECRET` | A long random string. The placeholder `change-me` is refused |
+```sh
+npm run build:extension
+```
 
-3. Start the backend and leave it running. On Windows you can double-click `start-backend.bat` instead, which also does steps 1 and 2:
+Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select `extension/dist`.
 
-   ```
-   npm start
-   ```
+In Brave or Edge, use `brave://extensions` or `edge://extensions`. Each browser needs its own setup.
 
-   <http://localhost:3000> shows whether each variable is set.
+### 3. Connect them
 
-4. Build the extension:
+The Options page opens by itself. Paste the shared secret, click **Save and test**, then refresh any open ChatGPT or Claude tabs. The test sends one small prompt to Gemini.
 
-   ```
-   npm run build:extension
-   ```
+<details>
+<summary><b>See the Options page</b></summary>
+<br />
+<img src="docs/images/options.png" alt="The Options page with backend URL, shared secret, enhancement style, preview and enabled site settings" width="490" />
+</details>
 
-5. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select `extension/dist`.
+<details>
+<summary><b>Backend settings</b> (<code>server/.env.local</code>)</summary>
+<br />
 
-6. The Options page opens (later, click the toolbar icon to reach it). Paste the shared secret and click **Save and test**. This sends one small prompt to Gemini.
+| Variable | Value |
+| --- | --- |
+| `GEMINI_API_KEY` | Your key |
+| `GEMINI_MODEL` | A Gemini Flash model ID ([current list](https://ai.google.dev/gemini-api/docs/models)) |
+| `ENHANCER_SECRET` | A long random string. The placeholder `change-me` is refused |
 
-7. Refresh any ChatGPT or Claude tabs that were already open.
+</details>
 
-## Use
+## 💡 Usage
 
-Type at least 5 characters in the chat input, then click **✨ Enhance** or press `Alt+Shift+E` (`Option+Shift+E` on Mac). Choose **Replace**, **Copy** or **Dismiss** (or press Esc). **Undo** is offered for 8 seconds after replacing.
+1. **Type** a rough prompt of at least 5 characters.
+2. **Enhance** it with the ✨ button or `Alt+Shift+E` (`Option+Shift+E` on Mac).
+3. **Choose** Replace, Copy or Dismiss (`Esc` also dismisses).
+4. **Send** it as usual, or click **Undo** within 8 seconds.
 
-To change the shortcut, open `chrome://extensions/shortcuts`. If another extension already uses the default, Chrome leaves it blank and you need to set it there.
+To change the shortcut, open `chrome://extensions/shortcuts`. If another extension already uses the default, Chrome leaves it blank and you need to set it there. To reach Options later, click the toolbar icon.
 
-## Deploy
+## 🌐 Deploy
+
+> [!WARNING]
+> Anyone with the shared secret can use your Gemini quota, so share it only with people you trust. To revoke access, change `ENHANCER_SECRET` and redeploy.
 
 ### Backend on Vercel
 
-Import the repository, set **Root Directory** to `server`, add the three environment variables above, and deploy. Then put the `https://` address in the extension's **Backend URL**. Use the production address; preview addresses are behind Vercel's login by default.
+1. Import the repository and set **Root Directory** to `server`.
+2. Add `GEMINI_API_KEY`, `GEMINI_MODEL` and `ENHANCER_SECRET` as environment variables, then deploy.
+3. Put the `https://` address in the extension's **Backend URL**. Use the production address; preview addresses are behind Vercel's login by default.
 
-### Backend on another Node.js host
+<details>
+<summary><b>Backend on another Node.js host</b></summary>
+<br />
 
 | Setting | Value |
 | --- | --- |
@@ -73,28 +137,21 @@ Import the repository, set **Root Directory** to `server`, add the three environ
 | Start command | `npm run start:host --workspace server` |
 | Health check | `/api/health` |
 
-Run both from the repository root and set the three environment variables. The server listens on `PORT` (3000 if unset). The host must provide HTTPS.
+Run both commands from the repository root and set the three environment variables. The server listens on `PORT` (3000 if unset). The host must provide HTTPS.
 
-Anyone with the shared secret can use your Gemini quota, so share it only with people you trust. To revoke access, change `ENHANCER_SECRET` and redeploy.
+</details>
 
-### Extension on the Chrome Web Store
+<details>
+<summary><b>Extension on the Chrome Web Store</b></summary>
+<br />
 
 `npm run package:extension` creates `release/ai-prompt-enhancer-<version>.zip` to upload in the [developer dashboard](https://chrome.google.com/webstore/devconsole). Raise `version` in `extension/manifest.json` for each update. The store also asks for screenshots and a privacy policy URL.
 
 Every user needs a backend address and secret. That suits private or unlisted distribution; a public listing would need user accounts and per-user limits, which this project doesn't have.
 
-## Test the backend with curl
+</details>
 
-With the server running (use Git Bash on Windows, and your own secret):
-
-```
-curl -i http://localhost:3000/api/enhance \
-  -H "Content-Type: application/json" \
-  -H "x-enhancer-secret: YOUR_SECRET" \
-  -d '{"prompt":"write a blog post about coffee","style":"detailed","site":"chatgpt"}'
-```
-
-## Development
+## 💻 Development
 
 | Command | What it does |
 | --- | --- |
@@ -108,24 +165,63 @@ curl -i http://localhost:3000/api/enhance \
 After changing code:
 
 - **Extension:** once it has rebuilt, click the reload icon on its card in `chrome://extensions`, then refresh the chat tab.
-- **Server:** code reloads by itself. If a change to `.env.local` isn't picked up, restart the server.
+- **Server:** code reloads by itself under `npm run dev:server`. If a change to `.env.local` isn't picked up, restart the server.
 
-## Troubleshooting
+<details>
+<summary><b>Test the backend with curl</b></summary>
+<br />
 
-**The button doesn't appear.** Type at least 5 characters, refresh the tab, and check that the site is enabled in Options. If it still doesn't show, the site has probably changed its markup. Right-click the chat input, choose Inspect, and add a matching selector to the top of `SELECTORS` in `extension/src/content/adapters/chatgpt.ts` or `claude.ts`. Then rebuild and reload.
+With the server running (use Git Bash on Windows, and your own secret):
 
-**"Backend not reachable".** Start it with `npm start`, and check the Backend URL in Options.
+```sh
+curl -i http://localhost:3000/api/enhance \
+  -H "Content-Type: application/json" \
+  -H "x-enhancer-secret: YOUR_SECRET" \
+  -d '{"prompt":"write a blog post about coffee","style":"detailed","site":"chatgpt"}'
+```
 
-**"Shared secret doesn't match" (401).** The secret in Options must be identical to the backend's `ENHANCER_SECRET`. Locally, `npm run setup` prints it.
+</details>
 
-**Locally, settings come only from `server/.env.local`.** When that file exists, the server is started through `server/scripts/next.mjs`, which ignores `GEMINI_API_KEY`, `GEMINI_MODEL` and `ENHANCER_SECRET` set as operating-system environment variables; they would otherwise win over the file. Without the file, as on a host, they are used. `GOOGLE_GEMINI_BASE_URL` is always ignored, because it would send requests somewhere other than Google. Starting Next.js directly (`npx next dev`) skips this.
+## 🩺 Troubleshooting
 
-**"Gemini rejected the request" or "model not found".** Check `GEMINI_API_KEY` and `GEMINI_MODEL`. Google retires models from time to time.
+| What you see | What to do |
+| --- | --- |
+| "Backend not reachable" | Start it with `npm start`, and check the Backend URL in Options. |
+| "Shared secret doesn't match" (401) | Make the secret in Options identical to the backend's `ENHANCER_SECRET`. Locally, `npm run setup` prints it. |
+| "Gemini rejected the request" or "model not found" | Check `GEMINI_API_KEY` and `GEMINI_MODEL`. Google retires models from time to time. |
+| "The extension was reloaded" | Refresh the chat tab. |
 
-**The text reverts after Replace, or "Couldn't update the chat input".** The site's editor refused the change. Use **Copy** and paste it yourself. The code to adjust is `writeText` in `extension/src/content/adapters/dom.ts`.
+<details>
+<summary><b>The Enhance button doesn't appear</b></summary>
+<br />
 
-**"The extension was reloaded".** Refresh the chat tab.
+Type at least 5 characters, refresh the tab, and check that the site is enabled in Options.
 
-## Privacy
+If it still doesn't show, the site has probably changed its markup. Right-click the chat input, choose **Inspect**, and add a matching selector to the top of `SELECTORS` in [`chatgpt.ts`](extension/src/content/adapters/chatgpt.ts) or [`claude.ts`](extension/src/content/adapters/claude.ts). Then rebuild and reload.
 
-The server stores nothing and logs only the time, status, text lengths and latency of each request. Your prompt is sent to Google's Gemini API, whose terms apply; check them before sending anything confidential, particularly on the free tier.
+</details>
+
+<details>
+<summary><b>The text reverts after Replace, or "Couldn't update the chat input"</b></summary>
+<br />
+
+The site's editor refused the change. Use **Copy** and paste it yourself. The code to adjust is `writeText` in [`dom.ts`](extension/src/content/adapters/dom.ts).
+
+</details>
+
+<details>
+<summary><b>The backend ignores my system environment variables</b></summary>
+<br />
+
+When `server/.env.local` exists, it is the only source of settings. [`next.mjs`](server/scripts/next.mjs) ignores `GEMINI_API_KEY`, `GEMINI_MODEL` and `ENHANCER_SECRET` set in the operating system, which would otherwise win over the file. Without the file, as on a host, they are used.
+
+`GOOGLE_GEMINI_BASE_URL` is always ignored, because it would send requests somewhere other than Google. Starting Next.js directly (`npx next dev`) skips all of this.
+
+</details>
+
+## 🔒 Privacy
+
+The server stores nothing and logs only the time, status, text lengths and latency of each request.
+
+> [!IMPORTANT]
+> Your prompt is sent to Google's Gemini API, whose terms apply. Check them before sending anything confidential, particularly on the free tier.
