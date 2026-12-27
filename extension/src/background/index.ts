@@ -1,4 +1,5 @@
 import { isEnhanceMessage, type EnhanceResult, type TriggerMessage } from "../shared/messages";
+import { registerCustomSites } from "../shared/custom-sites";
 import { loadSettings } from "../shared/storage";
 import { callBackend } from "./enhance";
 
@@ -17,7 +18,11 @@ chrome.commands.onCommand.addListener((command, tab) => {
   chrome.tabs.sendMessage(tab.id, message).catch(() => {});
 });
 
+chrome.permissions.onAdded.addListener(() => void registerCustomSites());
+chrome.permissions.onRemoved.addListener(() => void registerCustomSites());
+
 chrome.runtime.onInstalled.addListener(({ reason }) => {
+  void registerCustomSites(); // The browser forgets registered scripts when the extension updates.
   // Nothing works until the shared secret is entered, so start there.
   if (reason === "install") void chrome.runtime.openOptionsPage();
 });

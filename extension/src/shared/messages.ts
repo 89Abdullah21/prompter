@@ -1,4 +1,4 @@
-import type { SiteId } from "./types";
+import type { SiteId } from "./sites";
 
 /** Content script -> service worker. */
 export interface EnhanceMessage {

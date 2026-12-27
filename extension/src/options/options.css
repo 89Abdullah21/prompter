@@ -72,3 +72,38 @@ legend {
 .bad {
   color: light-dark(#b3261e, #ff9c94);
 }
+.sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.4rem 1rem;
+}
+.add {
+  display: flex;
+  gap: 0.5rem;
+}
+.add input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+}
+.add button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+}
+.custom button {
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+}
+.custom {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.custom li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

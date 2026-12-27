@@ -29,7 +29,7 @@ export function App({ adapter }: { adapter: SiteAdapter }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastId = useRef(0);
   const input = useChatInput(adapter);
-  const enabled = settings?.enabledSites[adapter.site] ?? false;
+  const enabled = settings !== null && (adapter.site === "other" || settings.enabledSites[adapter.site]);
 
   useEffect(() => {
     void loadSettings().then(setSettings);
@@ -44,13 +44,17 @@ export function App({ adapter }: { adapter: SiteAdapter }) {
 
   /** Writes to the chat input and confirms that the site's editor kept the text. */
   const write = async (text: string): Promise<boolean> => {
-    const el = adapter.findInput();
-    if (!el) return false;
-    adapter.setText(el, text);
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-    // Look the input up again: the site may have re-rendered it.
-    const current = adapter.findInput();
-    return current !== null && sameContent(adapter.getText(current), text);
+    // Some editors ignore or mangle typed multi-line text but handle a paste well.
+    for (const method of ["type", "paste"] as const) {
+      const el = adapter.findInput();
+      if (!el) return false;
+      await adapter.setText(el, text, method);
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+      // Look the input up again: the site may have re-rendered it.
+      const current = adapter.findInput();
+      if (current !== null && sameContent(adapter.getText(current), text)) return true;
+    }
+    return false;
   };
 
   const replace = async (enhanced: string) => {

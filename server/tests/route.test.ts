@@ -23,7 +23,8 @@ describe("enhanceRequestSchema", () => {
     ["8001 characters", { ...valid, prompt: "x".repeat(8001) }],
     ["non-string prompt", { ...valid, prompt: 5 }],
     ["unknown style", { ...valid, style: "fancy" }],
-    ["unknown site", { ...valid, site: "other" }],
+    ["non-string site", { ...valid, site: 5 }],
+    ["overlong site", { ...valid, site: "x".repeat(51) }],
     ["missing fields", {}],
     ["null", null],
   ])("rejects %s", (_name, body) => {

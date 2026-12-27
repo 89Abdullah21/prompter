@@ -2,12 +2,9 @@ import { useState, type FormEvent } from "react";
 import { callBackend } from "../background/enhance";
 import { backendUrlError } from "../shared/backend-url";
 import { saveSettings } from "../shared/storage";
-import type { EnhanceStyle, Settings, SiteId } from "../shared/types";
-
-const SITES: { id: SiteId; label: string }[] = [
-  { id: "chatgpt", label: "ChatGPT" },
-  { id: "claude", label: "Claude" },
-];
+import { SITES } from "../shared/sites";
+import type { EnhanceStyle, Settings } from "../shared/types";
+import { CustomSites } from "./CustomSites";
 
 interface Status {
   kind: "ok" | "bad" | "busy";
@@ -55,7 +52,7 @@ export function Options({ initial }: { initial: Settings }) {
     );
     setStatus(
       result.ok
-        ? { kind: "ok", text: "It works. Refresh any open ChatGPT or Claude tabs and start typing." }
+        ? { kind: "ok", text: "It works. Refresh any open AI chat tabs and start typing." }
         : { kind: "bad", text: result.error },
     );
   };
@@ -130,17 +127,21 @@ export function Options({ initial }: { initial: Settings }) {
 
       <fieldset disabled={busy}>
         <legend>Enabled sites</legend>
-        {SITES.map(({ id, label }) => (
-          <label className="check" key={id}>
-            <input
-              type="checkbox"
-              checked={settings.enabledSites[id]}
-              onChange={(e) => update({ enabledSites: { ...settings.enabledSites, [id]: e.target.checked } })}
-            />
-            {label}
-          </label>
-        ))}
+        <div className="sites">
+          {SITES.map(({ id, label }) => (
+            <label className="check" key={id}>
+              <input
+                type="checkbox"
+                checked={settings.enabledSites[id]}
+                onChange={(e) => update({ enabledSites: { ...settings.enabledSites, [id]: e.target.checked } })}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
       </fieldset>
+
+      <CustomSites />
 
       <div className="actions">
         <button type="submit" disabled={busy}>

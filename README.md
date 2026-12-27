@@ -4,9 +4,9 @@
 
 # AI Prompt Enhancer
 
-**Turn a rough idea into a clear, structured prompt, right inside ChatGPT and Claude.**
+**Turn a rough idea into a clear, structured prompt, right inside ChatGPT, Claude, Gemini and other AI chats.**
 
-![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-5b3fd6?style=flat-square)
+![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-5b3fd6?style=flat-square)
 ![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-087EA4?style=flat-square&logo=react&logoColor=white)
@@ -28,6 +28,7 @@
 | Feature | What it does |
 | --- | --- |
 | ⚡ **One click or a shortcut** | Press **✨ Enhance** in the chat box, or `Alt+Shift+E` |
+| 💬 **Works in 16 AI chats** | And you can [add any other site](#supported-sites) yourself |
 | 🧱 **Structured output** | Role, Context, Task, Constraints and Output Format |
 | 👀 **You stay in control** | Preview first, then replace, copy or dismiss. Undo for 8 seconds |
 | 🎚️ **Two styles** | Detailed or concise |
@@ -39,7 +40,7 @@
 
 ```mermaid
 flowchart LR
-    A["💬 ChatGPT or Claude"] -->|rough prompt| B["🧩 Extension"]
+    A["💬 Your AI chat"] -->|rough prompt| B["🧩 Extension"]
     B -->|prompt + shared secret| C["⚙️ Your backend"]
     C -->|prompt + API key| D["✨ Google Gemini"]
     D -->|enhanced prompt| C
@@ -87,7 +88,7 @@ In Brave or Edge, use `brave://extensions` or `edge://extensions`. Each browser 
 
 ### 3. Connect them
 
-The Options page opens by itself. Paste the shared secret, click **Save and test**, then refresh any open ChatGPT or Claude tabs. The test sends one small prompt to Gemini.
+The Options page opens by itself. Paste the shared secret, click **Save and test**, then refresh any open AI chat tabs. The test sends one small prompt to Gemini.
 
 <details>
 <summary><b>See the Options page</b></summary>
@@ -115,6 +116,12 @@ The Options page opens by itself. Paste the shared secret, click **Save and test
 4. **Send** it as usual, or click **Undo** within 8 seconds.
 
 To change the shortcut, open `chrome://extensions/shortcuts`. If another extension already uses the default, Chrome leaves it blank and you need to set it there. To reach Options later, click the toolbar icon.
+
+### Supported sites
+
+ChatGPT, Claude, Gemini, Microsoft Copilot, Perplexity, Grok, DeepSeek, Meta AI, Mistral, Qwen, Kimi, Z.ai, Poe, Duck.ai, HuggingChat and Google AI Studio.
+
+**Any other site:** open Options, type its address under **Add another site** and allow access when the browser asks. The extension can only read sites on this list and ones you add. It works on most sites with a normal chat box.
 
 ## 🌐 Deploy
 
@@ -197,7 +204,7 @@ curl -i http://localhost:3000/api/enhance \
 
 Type at least 5 characters, refresh the tab, and check that the site is enabled in Options.
 
-If it still doesn't show, the site has probably changed its markup. Right-click the chat input, choose **Inspect**, and add a matching selector to the top of `SELECTORS` in [`chatgpt.ts`](extension/src/content/adapters/chatgpt.ts) or [`claude.ts`](extension/src/content/adapters/claude.ts). Then rebuild and reload.
+If it still doesn't show, the site has probably changed its markup. Right-click the chat input, choose **Inspect**, and add a matching selector to the top of `SELECTORS` in [`chatgpt.ts`](extension/src/content/adapters/chatgpt.ts) or [`claude.ts`](extension/src/content/adapters/claude.ts). All other sites share the detection in [`generic.ts`](extension/src/content/adapters/generic.ts). Then rebuild and reload.
 
 </details>
 

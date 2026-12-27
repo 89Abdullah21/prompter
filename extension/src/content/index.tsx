@@ -5,7 +5,6 @@ import styles from "./styles.css?inline";
 
 function mount(): void {
   const adapter = getAdapter(location.hostname);
-  if (!adapter) return;
 
   const host = document.createElement("div");
   host.id = "ai-prompt-enhancer";

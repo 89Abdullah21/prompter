@@ -22,18 +22,26 @@ Open PowerShell in the project folder and run `npm run setup`. It prints the sec
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and choose the folder `extension\dist`.
 5. The Options page opens. Paste the secret into **Shared secret** and click **Save and test**.
-6. When it says **It works**, refresh any open ChatGPT or Claude tabs.
+6. When it says **It works**, refresh any open AI chat tabs.
 
 Repeat this section in each browser you want to use.
 
 ## 2. Use it (every day)
 
 1. Double-click **`start-backend.bat`** and wait for **Ready**. (Skip this if you deployed the backend in part 3.)
-2. Open <https://chatgpt.com> or <https://claude.ai> and type a rough prompt.
+2. Open ChatGPT, Claude, Gemini or another supported AI chat and type a rough prompt.
 3. Click **✨ Enhance** in the chat box, or press `Alt+Shift+E`.
 4. Click **Replace**, then press Enter to send. **Undo** is offered for 8 seconds.
 
 Close the backend window when you are done.
+
+**Supported sites:** ChatGPT, Claude, Gemini, Microsoft Copilot, Perplexity, Grok, DeepSeek, Meta AI, Mistral, Qwen, Kimi, Z.ai, Poe, Duck.ai, HuggingChat and Google AI Studio.
+
+**To use it on another site:**
+
+1. Click the extension's icon to open Options.
+2. Under **Add another site**, type the address, such as `chat.example.com`, and click **Add site**.
+3. Click **Allow** when the browser asks, then refresh that site's tab.
 
 ## 3. Deploy it (optional)
 
@@ -52,7 +60,7 @@ After this the backend is always on, and you no longer need `start-backend.bat`.
 
 | What you see | What to do |
 | --- | --- |
-| No Enhance button | Type at least 5 characters and refresh the tab. Check the site is ticked in Options. |
+| No Enhance button | Type at least 5 characters and refresh the tab. Check the site is ticked or added in Options. |
 | "Backend not reachable" | Start the backend, or check the Backend URL in Options. |
 | "Shared secret doesn't match" | Run `npm run setup` and paste the secret it prints into Options. |
 | "Gemini rejected the request" or "model not found" | Check `GEMINI_API_KEY` and `GEMINI_MODEL`, then restart or redeploy the backend. |

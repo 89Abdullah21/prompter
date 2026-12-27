@@ -29,11 +29,17 @@ describe("sameContent", () => {
 });
 
 describe("writeText", () => {
-  it("sets a textarea and fires an input event", () => {
+  it("keeps words apart in a one-line field", async () => {
+    const el = document.createElement("input");
+    await writeText(el, "## Role\nWriter\n\n## Task");
+    expect(el.value).toBe("## Role Writer ## Task");
+  });
+
+  it("sets a textarea and fires an input event", async () => {
     const el = document.createElement("textarea");
     let events = 0;
     el.addEventListener("input", () => events++);
-    writeText(el, "a\r\nb");
+    await writeText(el, "a\r\nb");
     expect(el.value).toBe("a\nb");
     expect(events).toBe(1);
   });

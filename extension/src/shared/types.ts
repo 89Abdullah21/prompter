@@ -1,4 +1,5 @@
-export type SiteId = "chatgpt" | "claude";
+import { SITES, type BuiltInSiteId } from "./sites";
+
 export type EnhanceStyle = "concise" | "detailed";
 
 export interface Settings {
@@ -6,7 +7,7 @@ export interface Settings {
   secret: string;
   style: EnhanceStyle;
   previewBeforeReplace: boolean;
-  enabledSites: Record<SiteId, boolean>;
+  enabledSites: Record<BuiltInSiteId, boolean>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -14,5 +15,5 @@ export const DEFAULT_SETTINGS: Settings = {
   secret: "",
   style: "detailed",
   previewBeforeReplace: true,
-  enabledSites: { chatgpt: true, claude: true },
+  enabledSites: Object.fromEntries(SITES.map(({ id }) => [id, true])) as Record<BuiltInSiteId, boolean>,
 };

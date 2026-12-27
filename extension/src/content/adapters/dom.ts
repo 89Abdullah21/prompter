@@ -1,6 +1,8 @@
+import type { WriteMethod } from "./types";
+
 /** Input detection, reading and writing shared by the site adapters. */
 
-function isUsable(el: HTMLElement): boolean {
+export function isUsable(el: HTMLElement): boolean {
   const { width, height } = el.getBoundingClientRect();
   return width > 0 && height > 0 && getComputedStyle(el).visibility !== "hidden";
 }
@@ -15,6 +17,8 @@ export function findFirst(selectors: readonly string[]): HTMLElement | null {
   return null;
 }
 
+const SELECTION_MS = 120;
+
 const BLOCK_TAGS = new Set(["P", "DIV", "LI", "UL", "OL", "PRE", "BLOCKQUOTE", "H1", "H2", "H3", "H4", "H5", "H6"]);
 
 /**
@@ -22,7 +26,7 @@ const BLOCK_TAGS = new Set(["P", "DIV", "LI", "UL", "OL", "PRE", "BLOCKQUOTE", "
  * line between paragraphs, so text would gain newlines on each replace/undo.
  */
 export function readText(el: HTMLElement): string {
-  if (el instanceof HTMLTextAreaElement) return el.value;
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return el.value;
   return blockText(el).replace(/\u00a0/g, " ").replace(/[\u200b\ufeff]/g, "");
 }
 
@@ -35,6 +39,8 @@ function blockText(parent: Node): string {
   };
 
   parent.childNodes.forEach((node) => {
+    // Slate keeps its placeholder text inside the editable element.
+    if (node instanceof HTMLElement && node.dataset.slatePlaceholder) return;
     if (node instanceof HTMLElement && BLOCK_TAGS.has(node.tagName)) {
       endLine();
       lines.push(listMarker(node) + blockText(node));
@@ -73,26 +79,40 @@ export function sameContent(a: string, b: string): boolean {
  * React keep state outside the DOM: assigning `textContent` or `value` directly gets reverted
  * on the next render, and the send button stays disabled.
  */
-export function writeText(el: HTMLElement, rawText: string): void {
+export async function writeText(el: HTMLElement, rawText: string, method: WriteMethod = "type"): Promise<void> {
   const text = rawText.replace(/\r\n?/g, "\n");
   el.focus();
-  if (el instanceof HTMLTextAreaElement) writeTextarea(el, text);
-  else writeContentEditable(el, text);
+  if (el instanceof HTMLTextAreaElement) writeField(el, text);
+  // One-line fields drop line breaks, which would join the words on either side.
+  else if (el instanceof HTMLInputElement) writeField(el, text.replace(/\s*\n\s*/g, " "));
+  else await writeContentEditable(el, text, method);
 }
 
-function writeTextarea(el: HTMLTextAreaElement, text: string): void {
+function writeField(el: HTMLTextAreaElement | HTMLInputElement, text: string): void {
   // React overrides `value` on the element itself to track changes. Calling the prototype's
   // setter bypasses that, so React sees the input event as a real edit.
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(el, text);
+  const { prototype } = el instanceof HTMLInputElement ? HTMLInputElement : HTMLTextAreaElement;
+  Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(el, text);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function writeContentEditable(el: HTMLElement, text: string): void {
+async function writeContentEditable(el: HTMLElement, text: string, method: WriteMethod): Promise<void> {
   const selection = getSelection();
   const range = document.createRange();
   range.selectNodeContents(el);
   selection?.removeAllRanges();
   selection?.addRange(range);
+  // Editors such as Lexical and Slate copy the selection into their own state a moment later.
+  // Writing before that would add to the old text instead of replacing it.
+  await new Promise((resolve) => setTimeout(resolve, SELECTION_MS));
+
+  // Slate shows typed multi-line text on screen but does not keep it, so nothing would be sent.
+  if (method === "paste" || el.dataset.slateEditor) {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true, composed: true }));
+    return;
+  }
 
   // Deprecated, but still the only way to make an edit the browser treats as typed. ProseMirror
   // picks up the DOM change and updates its document. Insert everything in ONE call: inserting
